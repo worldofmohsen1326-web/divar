@@ -25,6 +25,20 @@ def kenar_configuration_status() -> dict[str, Any]:
 
 
 @mcp.tool()
+def divar_get_taxonomy(resource: str, city_slug: Optional[str] = None) -> dict[str, Any]:
+    """Get current Kenar identifiers for categories, cities, or districts.
+
+    Use resource='categories' or 'cities' for complete lists. Use
+    resource='districts' with city_slug='tehran' to fetch Tehran district slugs.
+    These values are required by the Finder search tool and should not be guessed.
+    """
+    try:
+        return KenarFinderClient().get_taxonomy(resource, city_slug=city_slug)
+    except KenarAPIError as exc:
+        raise RuntimeError(str(exc)) from None
+
+
+@mcp.tool()
 def divar_search_public_posts(
     category: str,
     city: str,
