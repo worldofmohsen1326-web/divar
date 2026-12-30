@@ -325,7 +325,7 @@ class BearerGate:
                 "status": 204,
                 "headers": [
                     (b"access-control-allow-origin", origin.encode("latin-1")),
-                    (b"access-control-allow-methods", b"GET, POST, OPTIONS"),
+                    (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
                     (b"access-control-allow-headers", b"accept, authorization, content-type, cache-control, mcp-protocol-version, mcp-session-id, last-event-id"),
                     (b"access-control-max-age", b"600"),
                     (b"vary", b"Origin"),
@@ -352,17 +352,37 @@ class BearerGate:
             })
             await send({"type": "http.response.body", "body": body})
             return
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        origin = headers.get(b"origin", b"").decode("latin-1")
+        if origin and origin not in self.allowed_origins:
+            await self._reject(send, 403, "Origin not allowed")
+            return
+
         expected = os.getenv("MCP_ACCESS_TOKEN", "")
         if not expected:
             await self._reject(send, 503, "MCP_ACCESS_TOKEN is not configured")
             return
-        headers = {key.lower(): value for key, value in scope.get("headers", [])}
         authorization = headers.get(b"authorization", b"").decode("latin-1")
         supplied = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
         if not supplied or not secrets.compare_digest(supplied, expected):
             await self._reject(send, 401, "Unauthorized")
             return
-        await self.app(scope, receive, send)
+
+        async def send_with_cors(message: dict[str, Any]) -> None:
+            if origin and message.get("type") == "http.response.start":
+                response_headers = list(message.get("headers", []))
+                response_headers = [
+                    (key, value) for key, value in response_headers
+                    if key.lower() not in {b"access-control-allow-origin", b"vary"}
+                ]
+                response_headers.extend([
+                    (b"access-control-allow-origin", origin.encode("latin-1")),
+                    (b"vary", b"Origin"),
+                ])
+                message = {**message, "headers": response_headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_cors)
 
     @staticmethod
     async def _reject(send: Any, status: int, message: str) -> None:
