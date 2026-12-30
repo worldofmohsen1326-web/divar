@@ -300,10 +300,11 @@ def divar_get_public_posts_details(tokens: list[str]) -> dict[str, Any]:
 
 
 class BearerGate:
-    """Constant-time Bearer authentication wrapper for the remote MCP endpoint."""
+    """Constant-time Bearer auth and explicit CORS preflight handling."""
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, allowed_origins: list[str]) -> None:
         self.app = app
+        self.allowed_origins = set(allowed_origins)
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope["type"] != "http":
@@ -311,6 +312,28 @@ class BearerGate:
             return
         path = scope.get("path", "")
         method = scope.get("method", "GET").upper()
+        if method == "OPTIONS":
+            origin = next(
+                (value.decode("latin-1") for key, value in scope.get("headers", []) if key.lower() == b"origin"),
+                "",
+            )
+            if origin not in self.allowed_origins:
+                await self._reject(send, 403, "Origin not allowed")
+                return
+            await send({
+                "type": "http.response.start",
+                "status": 204,
+                "headers": [
+                    (b"access-control-allow-origin", origin.encode("latin-1")),
+                    (b"access-control-allow-methods", b"GET, POST, OPTIONS"),
+                    (b"access-control-allow-headers", b"authorization, content-type, mcp-protocol-version, last-event-id"),
+                    (b"access-control-max-age", b"600"),
+                    (b"vary", b"Origin"),
+                    (b"cache-control", b"no-store"),
+                ],
+            })
+            await send({"type": "http.response.body", "body": b""})
+            return
         if path == "/health" and method == "GET":
             missing = [
                 key for key in ("KENAR_API_KEY", "MCP_ACCESS_TOKEN")
@@ -376,7 +399,10 @@ def _build_app() -> Any:
         allowed_hosts=[public_host, f"{public_host}:*"],
         allowed_origins=allowed_origins,
     )
-    return BearerGate(mcp.streamable_http_app(transport_security=security))
+    return BearerGate(
+        mcp.streamable_http_app(transport_security=security),
+        allowed_origins=allowed_origins,
+    )
 
 
 app = _build_app()
