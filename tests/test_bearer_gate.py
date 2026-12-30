@@ -82,3 +82,37 @@ def test_bearer_gate_accepts_valid_token(monkeypatch):
     })
     assert inner.called is True
     assert events[0]["status"] == 200
+
+
+
+def test_bearer_gate_adds_cors_headers_to_actual_mcp_response(monkeypatch):
+    monkeypatch.setenv("MCP_ACCESS_TOKEN", "expected-secret")
+    gate = server.BearerGate(RecordingApp(), ["https://chatgpt.com"])
+    events = call_asgi(gate, {
+        "type": "http",
+        "method": "POST",
+        "path": "/mcp",
+        "headers": [
+            (b"origin", b"https://chatgpt.com"),
+            (b"authorization", b"Bearer expected-secret"),
+        ],
+    })
+    headers = dict(events[0]["headers"])
+    assert events[0]["status"] == 200
+    assert headers[b"access-control-allow-origin"] == b"https://chatgpt.com"
+    assert headers[b"vary"] == b"Origin"
+
+
+def test_bearer_gate_rejects_unlisted_origin_on_actual_request(monkeypatch):
+    monkeypatch.setenv("MCP_ACCESS_TOKEN", "expected-secret")
+    gate = server.BearerGate(RecordingApp(), ["https://chatgpt.com"])
+    events = call_asgi(gate, {
+        "type": "http",
+        "method": "POST",
+        "path": "/mcp",
+        "headers": [
+            (b"origin", b"https://attacker.example"),
+            (b"authorization", b"Bearer expected-secret"),
+        ],
+    })
+    assert events[0]["status"] == 403
