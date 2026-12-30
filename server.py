@@ -326,7 +326,7 @@ class BearerGate:
                 "headers": [
                     (b"access-control-allow-origin", origin.encode("latin-1")),
                     (b"access-control-allow-methods", b"GET, POST, OPTIONS"),
-                    (b"access-control-allow-headers", b"authorization, content-type, mcp-protocol-version, last-event-id"),
+                    (b"access-control-allow-headers", b"accept, authorization, content-type, cache-control, mcp-protocol-version, mcp-session-id, last-event-id"),
                     (b"access-control-max-age", b"600"),
                     (b"vary", b"Origin"),
                     (b"cache-control", b"no-store"),
