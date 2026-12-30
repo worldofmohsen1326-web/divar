@@ -1,4 +1,9 @@
 import asyncio
+import os
+
+os.environ.setdefault("PUBLIC_HOST", "test-mcp.example")
+os.environ.setdefault("KENAR_API_KEY", "unit-test-key")
+os.environ.setdefault("MCP_ACCESS_TOKEN", "unit-test-token")
 
 import server
 
