@@ -25,3 +25,13 @@ jobs:
         env:
           PUBLIC_HOST: divar-mcp-smoke.example
         run: python -c "import server; print('MCP SDK app import passed')"
+      - name: Package clean source bundle
+        run: |
+          mkdir -p dist
+          git ls-files -z | xargs -0 zip -q dist/divar-kenar-mcp-service-release.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: divar-kenar-mcp-service-release
+          path: dist/divar-kenar-mcp-service-release.zip
+          if-no-files-found: error
+          retention-days: 30
