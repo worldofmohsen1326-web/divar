@@ -170,6 +170,8 @@ def divar_search_property_area(
     search_audit = []
     total_raw_results = 0
     stopped_on_rate_limit = False
+    stopped_after_api_error = False
+    stop_reason: Optional[str] = None
 
     for term in normalized_terms:
         try:
@@ -186,10 +188,12 @@ def divar_search_property_area(
                 "result": "failed",
                 **_safe_error(exc),
             })
+            stopped_after_api_error = True
             if exc.status_code == 429:
                 stopped_on_rate_limit = True
-                break
-            continue
+            stop_reason = str(exc)
+            # Do not spend more quota on later terms after an upstream/auth/network failure.
+            break
         posts = response.get("posts") or []
         total_raw_results += len(posts)
         valid_count = 0
@@ -223,9 +227,11 @@ def divar_search_property_area(
             details.append(client.get_post(token))
         except KenarAPIError as exc:
             detail_errors.append({"token": token, **_safe_error(exc)})
+            stopped_after_api_error = True
             if exc.status_code == 429:
                 stopped_on_rate_limit = True
-                break
+            stop_reason = str(exc)
+            break
 
     return {
         "search_audit": search_audit,
@@ -240,6 +246,8 @@ def divar_search_property_area(
             "details_requested": len(detail_tokens),
             "details_returned": len(details),
             "stopped_after_rate_limit": stopped_on_rate_limit,
+            "stopped_after_api_error": stopped_after_api_error,
+            "stop_reason": stop_reason,
         },
         "posts": [
             {
@@ -284,16 +292,19 @@ def divar_get_public_posts_details(tokens: list[str]) -> dict[str, Any]:
     client = _client()
     posts = []
     errors = []
+    stopped_after_api_error = False
     for token in clean_tokens:
         try:
             posts.append(client.get_post(token))
         except KenarAPIError as exc:
             errors.append({"token": token, **_safe_error(exc)})
-            if exc.status_code == 429:
-                break
+            stopped_after_api_error = True
+            # A failed credential, permission, transport, or quota check affects the batch.
+            break
     return {
         "requested": len(clean_tokens),
         "returned": len(posts),
+        "stopped_after_api_error": stopped_after_api_error,
         "errors": errors,
         "posts": posts,
     }
