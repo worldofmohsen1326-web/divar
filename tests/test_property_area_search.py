@@ -88,3 +88,37 @@ def test_area_search_stops_after_rate_limit(monkeypatch):
     assert len(fake.search_calls) == 1
     assert result["coverage"]["stopped_after_rate_limit"] is True
     assert result["coverage"]["attempted_search_requests"] == 1
+
+
+
+def test_area_search_stops_on_permission_error_without_burning_more_requests(monkeypatch):
+    class ForbiddenClient(FakeClient):
+        def search(self, **kwargs):
+            self.search_calls.append(kwargs)
+            raise KenarAPIError(403, "Permission denied")
+
+    fake = ForbiddenClient()
+    monkeypatch.setattr(server, "_client", lambda: fake)
+    result = server.divar_search_property_area(
+        category="apartment-sell",
+        city="tehran",
+        search_terms=["خشی", "مهرجو", "مستوفی"],
+    )
+    assert len(fake.search_calls) == 1
+    assert result["coverage"]["stopped_after_api_error"] is True
+    assert result["coverage"]["stopped_after_rate_limit"] is False
+    assert "Permission denied" in result["coverage"]["stop_reason"]
+
+
+def test_public_details_batch_stops_after_first_api_error(monkeypatch):
+    class ForbiddenDetailClient(FakeClient):
+        def get_post(self, token):
+            self.detail_calls.append(token)
+            raise KenarAPIError(403, "GET_POST permission missing")
+
+    fake = ForbiddenDetailClient()
+    monkeypatch.setattr(server, "_client", lambda: fake)
+    result = server.divar_get_public_posts_details(["A", "B", "C"])
+    assert fake.detail_calls == ["A"]
+    assert result["stopped_after_api_error"] is True
+    assert result["returned"] == 0
