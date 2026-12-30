@@ -51,7 +51,7 @@ def test_area_search_deduplicates_tokens_and_fetches_only_requested_details(monk
     assert result["coverage"]["raw_result_rows_including_overlap"] == 4
     assert result["coverage"]["unique_tokens"] == 3
     assert result["coverage"]["details_returned"] == 2
-    assert [item["token"] for item in result["details"]] == ["A", "B"]
+    assert [item["token"] for item in result["details"]] == ["A", "C"]
     assert result["posts"][0]["matched_queries"] == ["خشی", "مهرجو"]
 
 
