@@ -43,6 +43,7 @@ def test_bearer_gate_allows_known_origin_preflight(monkeypatch):
     assert events[0]["status"] == 204
     headers = dict(events[0]["headers"])
     assert headers[b"access-control-allow-origin"] == b"https://chatgpt.com"
+    assert b"mcp-session-id" in headers[b"access-control-allow-headers"]
     assert inner.called is False
 
 
