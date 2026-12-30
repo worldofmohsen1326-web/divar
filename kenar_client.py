@@ -5,7 +5,7 @@ import json
 import os
 from typing import Any, Mapping, Optional
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "https://open-api.divar.ir"
@@ -59,6 +59,22 @@ class KenarFinderClient:
         if not isinstance(result, dict):
             raise KenarAPIError(None, "Kenar returned an unexpected response shape.")
         return result
+
+    def get_taxonomy(self, resource: str, city_slug: Optional[str] = None) -> dict[str, Any]:
+        """Fetch public search taxonomy: categories, cities, or districts."""
+        routes = {
+            "categories": "/v1/open-platform/assets/category",
+            "cities": "/v1/open-platform/assets/city",
+            "districts": "/v1/open-platform/assets/district",
+        }
+        if resource not in routes:
+            raise ValueError("resource must be one of: categories, cities, districts")
+        if city_slug and resource != "districts":
+            raise ValueError("city_slug is only valid when resource='districts'")
+        path = routes[resource]
+        if city_slug:
+            path += "?" + urlencode({"city_slug": city_slug})
+        return self._request("GET", path)
 
     def search(self, *, category: str, city: str, districts: Optional[list[str]] = None,
                query: Optional[Mapping[str, Any]] = None, query_text: Optional[str] = None) -> dict[str, Any]:
