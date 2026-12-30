@@ -22,5 +22,8 @@ https://divar.ir/kenar/management/apps
 5. پس از Deploy، `/health` باید HTTP 200 برگرداند.
 6. اتصال MCP در آدرس `https://<host>/mcp` با احراز هویت Bearer و همان `MCP_ACCESS_TOKEN` انجام می‌شود.
 
+## آزمون‌ها
+برای اجرای آزمون‌های محلی: `python -m pip install -r requirements.txt pytest` و سپس `pytest -q`. گردش‌کار GitHub Actions نیز نصب SDK واقعی MCP، اجرای آزمون‌ها و import سرور را بررسی می‌کند.
+
 ## محدودیت‌ها
 Finder عمومی جایگزین دسترسی کامل به همه قابلیت‌های وب‌سایت یا حساب کاربری دیوار نیست. هر درخواست حداکثر ۱۰۰ آگهی می‌دهد و این پیاده‌سازی صفحه‌بندی ندارد. برای جست‌وجوی دقیق باید شناسه‌های معتبر category، city و district از taxonomy رسمی کنار استفاده شوند؛ ابزار `divar_get_taxonomy` این شناسه‌ها را از API رسمی دریافت می‌کند و از حدس‌زدن slug جلوگیری می‌کند.
