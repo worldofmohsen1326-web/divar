@@ -6,7 +6,7 @@ import os
 import secrets
 from typing import Any, Optional
 
-from mcp.server import MCPServer
+from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
 from kenar_client import KenarAPIError, KenarFinderClient
