@@ -27,8 +27,19 @@ jobs:
         run: python -c "import server; print('MCP SDK app import passed')"
       - name: Package clean source bundle
         run: |
-          mkdir -p dist
-          git ls-files -z | xargs -0 zip -q dist/divar-kenar-mcp-service-release.zip
+          mkdir -p dist/source
+          unzip -oq divar-kenar-mcp-service-release.zip -d dist/source
+          for file in .env.example .gitignore Dockerfile README-fa.md README.md API_COVERAGE.md kenar_client.py pytest.ini render.yaml requirements.txt server.py; do
+            if [ -f "$file" ]; then cp "$file" dist/source/; fi
+          done
+          for directory in tests .github; do
+            if [ -d "$directory" ]; then cp -a "$directory" dist/source/; fi
+          done
+          rm -f dist/source/divar-kenar-mcp-service-release.zip
+          find dist/source -type d \( -name __pycache__ -o -name .pytest_cache -o -name .venv \) -prune -exec rm -rf {} +
+          find dist/source -type f \( -name '*.pyc' -o -name '.env' \) -delete
+          cd dist/source
+          zip -qr ../divar-kenar-mcp-service-release.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: divar-kenar-mcp-service-release
