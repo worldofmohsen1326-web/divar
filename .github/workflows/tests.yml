@@ -28,9 +28,16 @@ jobs:
       - name: Package clean source bundle
         run: |
           mkdir -p dist
-          zip -qr dist/divar-kenar-mcp-service-release.zip . \
-            -x ".git/*" "dist/*" "*/__pycache__/*" "*/.pytest_cache/*" "*/.venv/*" \
-               "*.pyc" ".env" "*/.env" "*.zip"
+          find . -type f \
+            ! -path './.git/*' \
+            ! -path './dist/*' \
+            ! -path '*/__pycache__/*' \
+            ! -path '*/.pytest_cache/*' \
+            ! -path '*/.venv/*' \
+            ! -name '*.pyc' \
+            ! -name '.env' \
+            ! -name '*.zip' \
+            -print0 | xargs -0 zip -q dist/divar-kenar-mcp-service-release.zip
           unzip -t dist/divar-kenar-mcp-service-release.zip
       - uses: actions/upload-artifact@v4
         with:
